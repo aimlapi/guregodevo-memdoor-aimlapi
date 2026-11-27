@@ -139,14 +139,7 @@ func SearchRegistry(ctx context.Context, hc *http.Client, query string, limit in
 func fromRegistry(s regServer) (RegistryServer, bool) {
 	sv := s.Server
 	rs := RegistryServer{Name: sv.Name, Description: sv.Description, Version: sv.Version, Repository: sv.Repository.URL}
-	short := sv.Name
-	if i := strings.LastIndex(short, "/"); i >= 0 {
-		short = short[i+1:]
-	}
-	rs.Suggested = cleanName(short)
-	if rs.Suggested == "" {
-		rs.Suggested = "server"
-	}
+	rs.Suggested = registryName(sv.Name)
 	for _, kind := range []string{"streamable-http", "sse"} {
 		for _, r := range sv.Remotes {
 			if r.Type != kind || r.URL == "" {
@@ -217,6 +210,30 @@ func fromRegistry(s regServer) (RegistryServer, bool) {
 		return rs, true
 	}
 	return rs, false
+}
+
+// registryName is the name a registry entry gets here: its last segment
+// (ai.smithery/obsidian-github-mcp → obsidian-github), or, when that says
+// only "mcp" or "server", the namespace's last label (com.aimlapi/mcp →
+// aimlapi).
+func registryName(name string) string {
+	ns, short := "", name
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		ns, short = name[:i], name[i+1:]
+	}
+	n := cleanName(short)
+	if n == "" || n == "mcp" || n == "server" {
+		if i := strings.LastIndex(ns, "."); i >= 0 {
+			ns = ns[i+1:]
+		}
+		if alt := cleanName(ns); alt != "" {
+			return alt
+		}
+	}
+	if n == "" {
+		return "server"
+	}
+	return n
 }
 
 func withVersion(id, sep, version string) string {

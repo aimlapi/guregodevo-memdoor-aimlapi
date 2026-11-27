@@ -27,7 +27,8 @@ write — a hosted server's URL, else `npx -y pkg@version`,
 from the person as `${VAR}` (a required environment variable, a header
 such as `Bearer ${API_KEY}`), so nothing secret is written and a missing
 value is named when it connects. Only each server's latest version is
-shown.
+shown. A result is named after its last segment; one that says only
+`mcp` or `server` takes its namespace (`com.aimlapi/mcp` → `aimlapi`).
 
 The transport follows from what was pasted; nobody is asked. A name is
 suggested (`mcp.linear.app` → `linear`, `@modelcontextprotocol/server-everything`
@@ -84,6 +85,31 @@ writes keep every key and field it does not model. `"disabled": true`
 turns a server off. A server on the old HTTP+SSE transport (MCP
 2024-11-05) works too: a URL whose POST is refused with 404 or 405 falls
 back to it, as the spec says, and `"type": "sse"` goes straight to it.
+
+## Example: AI/ML API
+
+AI/ML API's MCP server (`https://mcp.aimlapi.com/mcp`) runs its models and
+tools on your AI/ML API balance: model search and comparison, text, image,
+video and audio generation, web search. It takes either sign-in or the key.
+
+Sign in in the browser:
+
+```
+/mcp add https://mcp.aimlapi.com/mcp
+```
+
+Or reuse the key the AI/ML API provider already reads, so there is no
+second sign-in:
+
+```json
+{"mcpServers": {
+  "aimlapi": {"type": "http", "url": "https://mcp.aimlapi.com/mcp",
+              "headers": {"Authorization": "Bearer ${AIMLAPI_API_KEY}"}}
+}}
+```
+
+`/mcp search aimlapi` finds it in the registry as `com.aimlapi/mcp`, named
+`aimlapi` here. `/mcp test aimlapi` lists its tools.
 
 ## Trust
 

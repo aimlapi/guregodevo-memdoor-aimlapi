@@ -63,3 +63,18 @@ func TestSearchRegistry(t *testing.T) {
 		t.Fatalf("npm: %+v", npm)
 	}
 }
+
+func TestRegistrySuggestedName(t *testing.T) {
+	for in, want := range map[string]string{
+		"ai.smithery/obsidian-github-mcp": "obsidian-github",
+		"com.aimlapi/mcp":                 "aimlapi",
+		"io.github.someone/mcp-server":    "someone",
+		"com.example/server":              "example",
+		"mcp":                             "mcp",
+		"/":                               "server",
+	} {
+		if got := registryName(in); got != want {
+			t.Errorf("registryName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

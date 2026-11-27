@@ -73,6 +73,31 @@ server off. The old HTTP+SSE transport (MCP 2024-11-05): a URL whose POST
 is refused with 404 or 405 falls back to it; `"type": "sse"` goes straight
 to it.
 
+## Example: AI/ML API
+
+AI/ML API's MCP server (`https://mcp.aimlapi.com/mcp`) runs its models and
+tools on your AI/ML API balance: model search and comparison, text, image,
+video and audio generation, web search. It takes either sign-in or the key.
+
+Sign in in the browser:
+
+```
+/mcp add https://mcp.aimlapi.com/mcp
+```
+
+Or reuse the key the AI/ML API provider already reads, so there is no
+second sign-in:
+
+```json
+{"mcpServers": {
+  "aimlapi": {"type": "http", "url": "https://mcp.aimlapi.com/mcp",
+              "headers": {"Authorization": "Bearer ${AIMLAPI_API_KEY}"}}
+}}
+```
+
+`/mcp search aimlapi` finds it in the registry as `com.aimlapi/mcp`, named
+`aimlapi` here. `/mcp test aimlapi` lists its tools.
+
 ## Trust
 
 A project's `.mcp.json` can start commands, and a repo may be freshly
