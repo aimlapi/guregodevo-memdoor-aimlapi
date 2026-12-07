@@ -269,7 +269,28 @@ func (r *workflowRun) attended() bool { return r.Session != "" }
 // so their turns queued behind one another and read each other's
 // (2026-11-05: ten bench runs, four on one "direct" session).
 func (r *workflowRun) taskSession(task string) string {
-	return workflowSessionPrefix + r.Workflow + ":" + r.sessionRun() + ":" + task
+	return r.runKey() + ":" + task
+}
+
+// runKey names the whole run, every step of it: a company gateway gets it in
+// X-Memdoor-Run, and a run's requests stay on one box behind boostr's pool.
+func (r *workflowRun) runKey() string {
+	return workflowSessionPrefix + r.Workflow + ":" + r.sessionRun()
+}
+
+// runKey is the run a request belongs to: the workflow run for any of its
+// steps, else the turn's run, else the conversation.
+func runKey(ctx context.Context) string {
+	sid, _ := ctx.Value(sharedctx.SessionIDKey).(string)
+	if strings.HasPrefix(sid, workflowSessionPrefix) {
+		if p := strings.SplitN(sid, ":", 4); len(p) >= 3 {
+			return strings.Join(p[:3], ":")
+		}
+	}
+	if rid, _ := ctx.Value(ctxRunID).(string); rid != "" {
+		return rid
+	}
+	return sid
 }
 
 // sessionRun is the partition and the run's own stamp ("2026-11-05T151249@
@@ -349,18 +370,22 @@ type workflowCompleter struct{ s *Server }
 
 // llmTaskMaxTokens is the reply an llm task may write: the provider's output
 // ceiling for the model, within what the window leaves after the prompt,
-// and never less than an agent turn's reserve. An agent turn keeps its reply
+// and never less than an agent turn's reserve. With no ceiling listed for the
+// model (a local runtime's, a company gateway's) it is 0: the request names no
+// max_tokens and the host's own limit holds, the window for an OpenAI-style
+// server (memdoorllm, vLLM, llama.cpp, Ollama) — no cap by default, not an agent
+// turn's reserve (8,192 cut Inkling's single-call replies, 2026-11-27). An agent turn keeps its reply
 // to a quarter of the window, 16K at most, to protect the conversation after
 // it; an llm task is one prompt and one reply, and with reasoning on the
 // model needs the real ceiling (2026-10-26: the 27B thinking high on a hard
 // problem spent all of a 16K cap on reasoning and wrote nothing; the
 // provider allows 235K).
 func llmTaskMaxTokens(model string, promptChars int) int64 {
-	reserve := maxOutputTokens(model)
 	l, err := ctxmgmt.GetModelLimits(model)
 	if err != nil || l.MaxOutputCeiling <= 0 {
-		return reserve
+		return 0
 	}
+	reserve := maxOutputTokens(model)
 	room := int64(l.ContextWindow) - int64(promptChars)/3 - 1024 // a rough token count of the prompt, and a margin
 	cap := int64(l.MaxOutputCeiling)
 	if room < cap {
@@ -1051,6 +1076,9 @@ func (s *Server) triggerWorkflow(run *workflowRun) {
 		}
 		state := run.state
 		run.mu.Unlock()
+		if state != "waiting" {
+			providers.RunDone(run.runKey())
+		}
 		// note carries the run's whole state, so the block reads the end
 		// (done, failed, waiting) with the same message as the line.
 		if state == "waiting" {
@@ -1307,6 +1335,7 @@ func (s *Server) requestChangesWithRunner(id, task, comment string, step func(co
 		run.mu.Lock()
 		if ctx.Err() != nil || run.state == "stopping" || run.state == "stopped" {
 			run.state, run.ended = "stopped", time.Now()
+			providers.RunDone(run.runKey())
 			run.mu.Unlock()
 			run.note(s, "■ "+run.Workflow+" stopped during requested changes")
 			return

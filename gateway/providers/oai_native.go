@@ -40,7 +40,7 @@ type oaiClient struct {
 	// vendor: a company's key (vendor.go) — the company's attribution
 	// headers travel on every request, nothing OpenRouter-specific does.
 	vendor bool
-	// keyless: a runtime connected with no key (Ollama, llama.cpp, janis):
+	// keyless: a runtime connected with no key (Ollama, llama.cpp, memdoorllm):
 	// keylessStallAfter, and thinking turned off the way Ollama reads it.
 	keyless bool
 }
@@ -122,6 +122,9 @@ func (m *oaiMessages) New(ctx context.Context, params llm.MessageNewParams) (*ll
 	if m.client.attribute {
 		reqBody.Provider = withStickyHost(m.client.provider, model) // byok_hosts.go
 		reqBody.Reasoning = reasoningFor(ctx, model)                // reasoning.go
+		if servedBelowFloorOnly(model) {
+			reqBody.Provider = withoutFloor(reqBody.Provider)
+		}
 	}
 	if m.client.keyless {
 		reqBody.ReasoningEffort = keylessReasoningEffort(ctx) // reasoning.go
@@ -256,6 +259,16 @@ func (m *oaiMessages) New(ctx context.Context, params llm.MessageNewParams) (*ll
 				reqBody.Reasoning = map[string]any{"effort": "low"}
 				if jsonData, err = json.Marshal(reqBody); err == nil {
 					logs.New("Remote").Info("the model cannot think less than it does; asking again with effort low", slog.String("model", modelLabel))
+					continue
+				}
+			}
+			// A model whose every host is below fp8 has no endpoint under the
+			// precision floor. When the host listing confirms it, the request
+			// goes once more without the floor (byok_hosts.go, #422).
+			if m.client.attribute && floorRefused(resp.StatusCode, body, reqBody.Provider) && learnBelowFloorOnly(m.client.apiKey, model) {
+				reqBody.Provider = withoutFloor(reqBody.Provider)
+				if jsonData, err = json.Marshal(reqBody); err == nil {
+					llm.Notify(ctx, "Every host serves "+modelLabel+" below 8-bit — running it at the precision they offer.")
 					continue
 				}
 			}

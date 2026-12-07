@@ -1,7 +1,7 @@
 <div align="center">
   <img src="web/public/icon-512.png" alt="" width="72" height="72">
   <h1>Memdoor</h1>
-  <p><strong>Team Mode: cheap models, frontier results.</strong><br>The open coding agent in one Go binary. Press Shift+Tab and Go Team Mode. Five Qwen3.8-27B agents beat Fable 5 on LiveCodeBench Hard, every run published. Ollama, llama.cpp, or any key. No account.</p>
+  <p><strong>Team Mode: cheap models, frontier results.</strong><br>The open coding agent in one Go binary. Press Shift+Tab and Go Team Mode. Five Qwen3.8-27B agents beat Fable 5 on LiveCodeBench Hard</p>
   <p>
     <a href="https://news.ycombinator.com/item?id=50320995"><img alt="Hacker News" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhacker-news.firebaseio.com%2Fv0%2Fitem%2F50320995.json&query=%24.score&label=Hacker%20News&suffix=%20points&logo=ycombinator&logoColor=white&color=ff6600"></a>
     <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
@@ -20,8 +20,7 @@
 > (across their full 100: 92.4 and 90.4). All 50 runs are published: every
 > request, reply, program and grader output. The workflow is YAML and names no
 > model. Point it at yours, or at a local one with `memdoor connect local`
-> (janis, the runtime we recommend; Ollama, llama.cpp, vLLM and LM Studio
-> work too; [how to run it on an open-weight model,
+> (memdoorllm, the runtime we recommend); [how to run it on an open-weight model,
 > no key](https://memdoor.ai/docs/open-weight)).
 > [examples/workflows/team-solve](examples/workflows/team-solve/) · [the result page](https://memdoor.ai/docs/team-solve) · [the HN thread](https://news.ycombinator.com/item?id=50320995)
 
@@ -35,7 +34,7 @@ On this machine:
 ```bash
 curl -fsSL https://memdoor.ai/install.sh | bash
 cd your-project && memdoor             # sets the machine up, then a key, a sign-in or a local model
-# no key: memdoor connect local       # janis and an open-weight model on this machine — https://memdoor.ai/docs/open-weight
+# no key: memdoor connect local       # memdoorllm and an open-weight model on this machine — https://memdoor.ai/docs/open-weight
 memdoor cron add --workflow team-backlog "0 2 * * *"   # one open issue a night, a pull request when its Check passed
 ```
 
@@ -96,7 +95,7 @@ applied): [memdoor.ai/workflows](https://memdoor.ai/workflows).
 | Command | What it does |
 |---|---|
 | `/model` | The agent's ladder, cheapest rung first. Pin any model of your providers. List prices |
-| `/connect` | Add a provider: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Baseten, Groq, xAI, any OpenAI-compatible endpoint, a company AI gateway. `/connect local`: janis on this machine or the box, or Ollama, llama.cpp, LM Studio, vLLM; no key. `/connect chatgpt`: a ChatGPT Plus/Pro plan, no key |
+| `/connect` | Add a provider: OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Baseten, Groq, xAI, any OpenAI-compatible endpoint, a company AI gateway. `/connect local`: memdoorllm on this machine or the box, or Ollama, llama.cpp, LM Studio, vLLM; no key. `/connect chatgpt`: a ChatGPT Plus/Pro plan, no key |
 | `/w` | The project's workflows and runs. `/w <name> [the task]` runs one (`/w team-solve <the task>`), enter opens a run's graph, `a` approves a gate |
 | `/usage` | This month on your key, per model, and what the decision model kept out of the bill |
 | `/remote` | This conversation on your phone: a link and a QR code, the terminal itself, end-to-end encrypted |
@@ -177,7 +176,7 @@ Built in:
 - **`pr-create`**: opens a pull request from the current branch: runs the checks you name, has `pr-description` write the text, fills the repository's PR template from the recorded output, opens it with `gh`. Draft by default; never merges.
 
 `local-model: Qwen3-8B-4bit` in place of the key: the model runs inside the
-runner ([janis](https://github.com/guregodevo/janis), one file, cached), one
+runner ([memdoorllm](https://github.com/guregodevo/memdoorllm), one file, cached), one
 call. On a free runner: an obvious and a subtle bug found in about a minute
 each; a correct change can be flagged as a blocker. A first pass.
 
@@ -194,9 +193,9 @@ first `memdoor` signs in with OpenRouter in the browser, from this machine,
 over ssh or on a box. No credit: a free model, 50 requests a day; its hosts
 train on what they are sent. For a trial, not private code.
 
-Local: `memdoor connect local` installs [janis](https://github.com/guregodevo/janis),
+Local: `memdoor connect local` installs [memdoorllm](https://github.com/guregodevo/memdoorllm),
 the runtime we recommend, or connects a running Ollama, llama.cpp or LM Studio.
-Nothing leaves it. janis: one Go server, open models on a Mac's GPU through
+Nothing leaves it. memdoorllm: one Go server, open models on a Mac's GPU through
 MLX or an NVIDIA box through CUDA, serves chat and the decision model, no
 key; Qwen3-Coder-30B-A3B on a $0.71-an-hour Google L4. On a box: `memdoor
 --gateway ssh://you@box connect local`. Peers: `memdoor peers add box
